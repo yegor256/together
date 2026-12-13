@@ -50,13 +50,6 @@ public final class Iter<T> implements Iterator<T> {
 
     @Override
     public String toString() {
-        final StringBuilder text = new StringBuilder(16).append('[');
-        for (final T item : this.items) {
-            if (text.length() > 1) {
-                text.append(", ");
-            }
-            text.append(item);
-        }
-        return text.append(']').toString();
+        return this.items.toString();
     }
 }

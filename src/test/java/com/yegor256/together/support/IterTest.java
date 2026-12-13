@@ -37,4 +37,18 @@ final class IterTest {
             Matchers.is(false)
         );
     }
+
+    @Test
+    void keepsLeadingEmptyItems() {
+        MatcherAssert.assertThat(
+            "must separate a leading empty result from the next one",
+            new Iter<>(Arrays.asList("", "value")).toString(),
+            Matchers.equalTo("[, value]")
+        );
+        MatcherAssert.assertThat(
+            "must not print empty results as an empty iterator",
+            new Iter<>(Arrays.asList("", "")).toString(),
+            Matchers.equalTo("[, ]")
+        );
+    }
 }
