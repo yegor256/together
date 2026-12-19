@@ -6,10 +6,11 @@ package com.yegor256.together.race;
 
 import com.yegor256.Together;
 import com.yegor256.TogetherFailure;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,35 +34,56 @@ final class RaceTest {
 
     @Test
     @SuppressWarnings("PMD.AvoidSynchronizedStatement")
-    void returnsTimeoutWhileAWorkerWaitsForTheMonitor() {
+    void returnsTimeoutWhileAWorkerWaitsForTheMonitor()
+        throws InterruptedException {
         final Object monitor = new Object();
+        final CountDownLatch entered = new CountDownLatch(1);
+        final CountDownLatch done = new CountDownLatch(1);
+        final AtomicReference<TogetherFailure> failure =
+            new AtomicReference<>();
         final long start = System.nanoTime();
-        final TogetherFailure failure;
+        final Thread caller;
         synchronized (monitor) {
-            failure = Assertions.assertThrows(
-                TogetherFailure.class,
-                () -> new Together<Integer>(
-                    1,
-                    thread -> {
-                        synchronized (monitor) {
-                            return thread;
-                        }
+            caller = new Thread(
+                () -> {
+                    try {
+                        new Together<Integer>(
+                            1,
+                            thread -> {
+                                entered.countDown();
+                                synchronized (monitor) {
+                                    return thread;
+                                }
+                            }
+                        ).withTimeout(2L, TimeUnit.SECONDS).asList();
+                    } catch (final TogetherFailure ex) {
+                        failure.set(ex);
+                    } finally {
+                        done.countDown();
                     }
-                ).withTimeout(2_000L, TimeUnit.MILLISECONDS).asList(),
-                "must fail by timeout, not by a shutdown that never ends"
+                }
             );
+            caller.start();
+            final boolean started =
+                entered.await(2L, TimeUnit.SECONDS);
+            final boolean running = done.getCount() == 1L;
+            final boolean returned =
+                started && done.await(15L, TimeUnit.SECONDS);
+            final TogetherFailure thrown = failure.get();
+            final boolean failed =
+                thrown != null && thrown.causedByTimeout();
+            final long took = TimeUnit.NANOSECONDS.toMillis(
+                System.nanoTime() - start
+            );
+            MatcherAssert.assertThat(
+                String.format(
+                    "must block in the action and fail by timeout quickly (started=%b, running=%b, returned=%b, timeout=%b, %d ms)",
+                    started, running, returned, failed, took
+                ),
+                started && running && returned && failed && took < 15_000L,
+                Matchers.is(true)
+            );
+            caller.join();
         }
-        final boolean timedout = failure.causedByTimeout();
-        final long took = TimeUnit.NANOSECONDS.toMillis(
-            System.nanoTime() - start
-        );
-        MatcherAssert.assertThat(
-            String.format(
-                "must fail by timeout quickly (timeout=%b, %d ms)",
-                timedout, took
-            ),
-            timedout && took < 15_000L,
-            Matchers.is(true)
-        );
     }
 }

@@ -112,10 +112,8 @@ public final class Race<T> implements Iterable<T> {
      *
      * @return Results
      */
-    @SuppressWarnings("PMD.CloseResource")
     public List<T> asList() {
         final ExecutorService service = this.scenario.newService();
-        final Shutdown shutdown = new Shutdown(service);
         boolean finished = false;
         try {
             final List<T> results =
@@ -124,9 +122,9 @@ public final class Race<T> implements Iterable<T> {
             return results;
         } finally {
             if (finished) {
-                shutdown.finish();
+                new Shutdown(service).finish();
             } else {
-                shutdown.abort();
+                new Shutdown(service).abort();
             }
         }
     }
