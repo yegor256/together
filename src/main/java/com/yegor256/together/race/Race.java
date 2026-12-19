@@ -114,10 +114,18 @@ public final class Race<T> implements Iterable<T> {
      */
     public List<T> asList() {
         final ExecutorService service = this.scenario.newService();
+        boolean finished = false;
         try {
-            return this.rules.resultsOf(this.scenario, service);
+            final List<T> results =
+                this.rules.resultsOf(this.scenario, service);
+            finished = true;
+            return results;
         } finally {
-            new Shutdown(service).finish();
+            if (finished) {
+                new Shutdown(service).finish();
+            } else {
+                new Shutdown(service).abort();
+            }
         }
     }
 }
