@@ -80,10 +80,23 @@ final class RaceTest {
                     "must block in the action and fail by timeout quickly (started=%b, running=%b, returned=%b, timeout=%b, %d ms)",
                     started, running, returned, failed, took
                 ),
-                started && running && returned && failed && took < 15_000L,
+                RaceTest.passed(started, running, returned, failed, took),
                 Matchers.is(true)
             );
             caller.join();
         }
+    }
+
+    private static boolean passed(
+        final boolean started, final boolean running,
+        final boolean returned, final boolean failed, final long took
+    ) {
+        return RaceTest.both(started, running)
+            && RaceTest.both(returned, failed)
+            && took < 15_000L;
+    }
+
+    private static boolean both(final boolean left, final boolean right) {
+        return left && right;
     }
 }

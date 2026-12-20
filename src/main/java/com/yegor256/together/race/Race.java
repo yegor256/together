@@ -112,6 +112,7 @@ public final class Race<T> implements Iterable<T> {
      *
      * @return Results
      */
+    @SuppressWarnings("PMD.CloseResource")
     public List<T> asList() {
         final ExecutorService service = this.scenario.newService();
         boolean finished = false;
