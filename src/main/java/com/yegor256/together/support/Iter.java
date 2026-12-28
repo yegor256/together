@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 /**
  * Iterator with informative {@link #toString()}.
@@ -44,6 +45,9 @@ public final class Iter<T> implements Iterator<T> {
 
     @Override
     public T next() {
+        if (!this.hasNext()) {
+            throw new NoSuchElementException("There are no more items");
+        }
         this.position = this.position + 1;
         return this.items.get(this.position - 1);
     }
