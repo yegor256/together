@@ -6,8 +6,11 @@ package com.yegor256.together.support;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.NoSuchElementException;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -49,6 +52,17 @@ final class IterTest {
             "must not print empty results as an empty iterator",
             new Iter<>(Arrays.asList("", "")).toString(),
             Matchers.equalTo("[, ]")
+        );
+    }
+
+    @Test
+    void throwsWhenExhausted() {
+        final Iter<Integer> iter = new Iter<>(Collections.singletonList(1));
+        iter.next();
+        Assertions.assertThrows(
+            NoSuchElementException.class,
+            iter::next,
+            "must throw the exception required by the Iterator contract"
         );
     }
 }
