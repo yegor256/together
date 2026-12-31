@@ -6,11 +6,6 @@ package com.yegor256;
 
 import com.yegor256.together.failure.FailureContext;
 import com.yegor256.together.failure.FailureKind;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
 import java.util.concurrent.TimeUnit;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
@@ -115,8 +110,14 @@ final class TogetherFailureTest {
     void keepsMessageAfterSerialization() throws Exception {
         MatcherAssert.assertThat(
             "must keep the message after a serialization round trip",
-            TogetherFailureTest.roundTrip(false).getMessage(),
-            Matchers.equalTo("Round #2 failed in thread #7 after 15ms: boom")
+            new RoundTrip(
+                new TogetherFailure(
+                    new FailureContext(4, 9, 21L),
+                    new FailureKind(false, "broken"),
+                    new IllegalStateException("broken")
+                )
+            ).restored().getMessage(),
+            Matchers.equalTo("Round #4 failed in thread #9 after 21ms: broken")
         );
     }
 
@@ -124,42 +125,74 @@ final class TogetherFailureTest {
     void keepsCauseAfterSerialization() throws Exception {
         MatcherAssert.assertThat(
             "must keep the cause after a serialization round trip",
-            TogetherFailureTest.roundTrip(false).getCause().getMessage(),
-            Matchers.equalTo(TogetherFailureTest.TEXT)
+            new RoundTrip(
+                new TogetherFailure(
+                    new FailureContext(1, 3, 8L),
+                    new FailureKind(false, "crashed"),
+                    new IllegalStateException("crashed")
+                )
+            ).restored().getCause().getMessage(),
+            Matchers.equalTo("crashed")
         );
     }
 
     @Test
-    void keepsDiagnosticsAfterSerialization() throws Exception {
-        final TogetherFailure failure = TogetherFailureTest.roundTrip(true);
+    void keepsTimeoutAfterSerialization() throws Exception {
         MatcherAssert.assertThat(
-            "must keep round, thread, duration and timeout after a serialization round trip",
-            failure.causedByTimeout()
-                && failure.happenedInRound(2)
-                && failure.happenedInThread(7)
-                && failure.lastedAtLeast(15L, TimeUnit.MILLISECONDS),
+            "must keep the timeout flag after a serialization round trip",
+            new RoundTrip(
+                new TogetherFailure(
+                    new FailureContext(6, 2, 30L),
+                    new FailureKind(true, "late"),
+                    new IllegalStateException("late")
+                )
+            ).restored().causedByTimeout(),
             Matchers.is(true)
         );
     }
 
-    private static TogetherFailure roundTrip(final boolean timeout)
-        throws IOException, ClassNotFoundException {
-        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (ObjectOutputStream output = new ObjectOutputStream(bytes)) {
-            output.writeObject(
+    @Test
+    void keepsRoundAfterSerialization() throws Exception {
+        MatcherAssert.assertThat(
+            "must keep the round after a serialization round trip",
+            new RoundTrip(
                 new TogetherFailure(
-                    TogetherFailureTest.CONTEXT,
-                    new FailureKind(timeout, TogetherFailureTest.TEXT),
-                    new IllegalStateException(TogetherFailureTest.TEXT)
+                    new FailureContext(5, 11, 40L),
+                    new FailureKind(false, "lost"),
+                    new IllegalStateException("lost")
                 )
-            );
-        }
-        try (
-            ObjectInputStream input = new ObjectInputStream(
-                new ByteArrayInputStream(bytes.toByteArray())
-            )
-        ) {
-            return (TogetherFailure) input.readObject();
-        }
+            ).restored().happenedInRound(5),
+            Matchers.is(true)
+        );
+    }
+
+    @Test
+    void keepsThreadAfterSerialization() throws Exception {
+        MatcherAssert.assertThat(
+            "must keep the thread after a serialization round trip",
+            new RoundTrip(
+                new TogetherFailure(
+                    new FailureContext(3, 13, 50L),
+                    new FailureKind(false, "stuck"),
+                    new IllegalStateException("stuck")
+                )
+            ).restored().happenedInThread(13),
+            Matchers.is(true)
+        );
+    }
+
+    @Test
+    void keepsDurationAfterSerialization() throws Exception {
+        MatcherAssert.assertThat(
+            "must keep the duration after a serialization round trip",
+            new RoundTrip(
+                new TogetherFailure(
+                    new FailureContext(8, 1, 75L),
+                    new FailureKind(false, "slow"),
+                    new IllegalStateException("slow")
+                )
+            ).restored().lastedAtLeast(75L, TimeUnit.MILLISECONDS),
+            Matchers.is(true)
+        );
     }
 }
