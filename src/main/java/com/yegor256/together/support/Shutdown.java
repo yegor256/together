@@ -29,6 +29,16 @@ public final class Shutdown {
     }
 
     /**
+     * Interrupt the workers and return, without waiting for them.
+     *
+     * <p>A thread that waits to enter a monitor the caller holds cannot be
+     * interrupted, so waiting for it here would block the caller too.</p>
+     */
+    public void abort() {
+        this.service.shutdownNow();
+    }
+
+    /**
      * Shutdown it.
      */
     public void finish() {
