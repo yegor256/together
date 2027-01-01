@@ -4,12 +4,19 @@
  */
 package com.yegor256.together.failure;
 
+import java.io.Serializable;
+
 /**
  * Failure kind.
  *
  * @since 1.0
  */
-public final class FailureKind {
+public final class FailureKind implements Serializable {
+
+    /**
+     * Serialization marker.
+     */
+    private static final long serialVersionUID = 1L;
 
     /**
      * Whether timeout caused it.

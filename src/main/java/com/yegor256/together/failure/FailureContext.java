@@ -4,6 +4,7 @@
  */
 package com.yegor256.together.failure;
 
+import java.io.Serializable;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -11,7 +12,12 @@ import java.util.concurrent.TimeUnit;
  *
  * @since 1.0
  */
-public final class FailureContext {
+public final class FailureContext implements Serializable {
+
+    /**
+     * Serialization marker.
+     */
+    private static final long serialVersionUID = 1L;
 
     /**
      * Round number.

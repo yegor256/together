@@ -14,8 +14,12 @@ import java.util.concurrent.TimeUnit;
  *
  * @since 1.0
  */
-@SuppressWarnings("serial")
 public final class TogetherFailure extends IllegalArgumentException {
+
+    /**
+     * Serialization marker.
+     */
+    private static final long serialVersionUID = 1L;
 
     /**
      * Failure description.
