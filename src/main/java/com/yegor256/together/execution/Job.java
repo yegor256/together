@@ -47,13 +47,26 @@ public final class Job<T> implements Callable<Execution<T>> {
     }
 
     @Override
+    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     public Execution<T> call() throws Exception {
         this.latch.await();
-        return new Execution<>(
-            this.thread,
-            this.action.apply(this.thread),
-            Job.elapsed(System.nanoTime())
-        );
+        final long start = System.nanoTime();
+        Execution<T> result;
+        // @checkstyle IllegalCatchCheck (7 lines)
+        try {
+            result = new Execution<>(
+                this.thread,
+                this.action.apply(this.thread),
+                Job.elapsed(start)
+            );
+        } catch (final Throwable failure) {
+            result = new Execution<>(
+                this.thread,
+                failure,
+                Job.elapsed(start)
+            );
+        }
+        return result;
     }
 
     private static long elapsed(final long start) {

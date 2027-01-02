@@ -4,6 +4,7 @@
  */
 package com.yegor256.together.execution;
 
+import com.yegor256.TogetherFailure;
 import com.yegor256.together.support.Shutdown;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,8 +12,10 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -63,5 +66,53 @@ final class JobTest {
         } finally {
             new Shutdown(service).finish();
         }
+    }
+
+    @Test
+    void capturesFailureWithDurationOnWorker() throws Exception {
+        final TogetherFailure failure = Assertions.assertThrows(
+            TogetherFailure.class,
+            () -> new Job<Integer>(
+                new CountDownLatch(0),
+                4,
+                thread -> {
+                    TimeUnit.MILLISECONDS.sleep(50L);
+                    throw new IllegalStateException("boom");
+                }
+            ).call().complete(1, new ArrayList<>(1)),
+            "must capture action failure inside execution"
+        );
+        MatcherAssert.assertThat(
+            "must preserve thread, round, and worker duration",
+            failure.happenedInRound(1)
+                && failure.happenedInThread(4)
+                && failure.lastedAtLeast(40L, TimeUnit.MILLISECONDS),
+            Matchers.is(true)
+        );
+    }
+
+    @Test
+    void capturesErrorWithDurationOnWorker() throws Exception {
+        final AssertionError error = new AssertionError("broken");
+        final TogetherFailure failure = Assertions.assertThrows(
+            TogetherFailure.class,
+            () -> new Job<Integer>(
+                new CountDownLatch(0),
+                2,
+                thread -> {
+                    TimeUnit.MILLISECONDS.sleep(50L);
+                    throw error;
+                }
+            ).call().complete(3, new ArrayList<>(1)),
+            "must capture action error inside execution"
+        );
+        MatcherAssert.assertThat(
+            "must preserve error cause and worker duration",
+            error.equals(failure.getCause())
+                && failure.happenedInRound(3)
+                && failure.happenedInThread(2)
+                && failure.lastedAtLeast(40L, TimeUnit.MILLISECONDS),
+            Matchers.is(true)
+        );
     }
 }
